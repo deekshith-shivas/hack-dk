@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SMARTWASTE — Login</title>
+
+  <!-- Tailwind Play CDN so existing Tailwind classes work exactly the same -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@0.299.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    .card-header { padding-bottom: 1rem; text-align: center; }
+    .select-none { -webkit-user-select: none; -ms-user-select: none; user-select: none; }
+    .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04); }
+    .alert-destructive { background: #fee2e2; border: 1px solid #fecaca; padding: 0.75rem 1rem; border-radius: .5rem; color: #991b1b; }
+    .alert-success { background: #ecfdf5; border: 1px solid #bbf7d0; padding: 0.75rem 1rem; border-radius: .5rem; color: #065f46; }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 flex items-center justify-center p-4">
+
+  <div class="w-full max-w-md">
+    <!-- Header -->
+    <div class="text-center mb-8">
+      <div class="flex items-center justify-center mb-4">
+        <svg data-lucide="truck" class="w-12 h-12 text-green-600 mr-3" stroke-width="1.5" style="color: #16a34a;"></svg>
+        <h1 class="text-3xl font-bold text-gray-900">SMARTWASTE</h1>
+      </div>
+      <p class="text-lg text-gray-600">Intelligent Waste Collection & Scheduling System</p>
+    </div>
+
+    <!-- Login Card -->
+    <div class="bg-white rounded-2xl overflow-hidden shadow-xl">
+      <div class="card-header">
+        <h2 class="text-2xl font-semibold">Login</h2>
+        <p class="text-sm text-gray-500">Access your SmartWaste account</p>
+      </div>
+
+      <div class="p-6">
+        <!-- Role Tabs -->
+        <div class="mb-6">
+          <div id="tabs" class="grid w-full grid-cols-3 gap-2">
+            <button data-value="citizen" class="tab-trigger flex items-center gap-2 py-2 px-3 rounded-lg bg-white border border-gray-200" title="Login as Citizen">
+              <svg data-lucide="user" class="w-4 h-4"></svg>
+              <span>Citizen</span>
+            </button>
+            <button data-value="driver" class="tab-trigger flex items-center gap-2 py-2 px-3 rounded-lg bg-white border border-gray-200" title="Login as Driver">
+              <svg data-lucide="truck" class="w-4 h-4"></svg>
+              <span>Driver</span>
+            </button>
+            <button data-value="admin" class="tab-trigger flex items-center gap-2 py-2 px-3 rounded-lg bg-white border border-gray-200" title="Login as Admin">
+              <svg data-lucide="shield" class="w-4 h-4"></svg>
+              <span>Admin</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Login Form -->
+        <form id="loginForm" class="space-y-4" novalidate>
+          <div class="space-y-2">
+            <label id="label-username" for="username" class="block text-sm font-medium text-gray-700">Username / Phone Number</label>
+            <input id="username" name="username" type="text" placeholder="Enter username or phone"
+                   required class="w-full border border-gray-200 rounded-lg px-3 py-2" />
+          </div>
+
+          <div class="space-y-2">
+            <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
+            <div class="relative">
+              <input id="password" name="password" type="password" placeholder="Enter password"
+                     required class="w-full border border-gray-200 rounded-lg px-3 py-2 pr-10" />
+              <button id="togglePassword" type="button" aria-label="toggle password visibility"
+                      class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700">
+                <!-- icon replaced dynamically -->
+                <svg data-lucide="eye" class="w-4 h-4"></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <label for="captcha" class="block text-sm font-medium text-gray-700">Verification Code</label>
+            <div class="flex items-center gap-3">
+              <div id="captchaBox"
+                   class="flex items-center justify-center w-24 h-12 bg-gray-100 border-2 border-gray-300 rounded-lg font-mono text-xl font-bold text-gray-700 select-none">
+                00000
+              </div>
+              <button id="refreshCaptcha" type="button"
+                      class="px-3 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50">↻</button>
+              <input id="captcha" name="captcha" type="text" placeholder="Enter code" maxlength="5" required
+                     class="flex-1 border border-gray-200 rounded-lg px-3 py-2" />
+            </div>
+          </div>
+
+          <div id="errorContainer" style="display:none;">
+            <div class="alert-destructive">
+              <div id="errorMessage" class="text-sm"></div>
+            </div>
+          </div>
+
+          <div id="successContainer" style="display:none;">
+            <div class="alert-success">
+              <div id="successMessage" class="text-sm"></div>
+            </div>
+          </div>
+
+          <button id="submitBtn" type="submit"
+                  class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 rounded-lg">
+            Log In
+          </button>
+
+          <div class="text-center pt-4 border-t">
+            <p class="text-sm text-gray-600">
+              New Registration?&nbsp;
+              <button type="button" id="signupBtn" class="text-blue-600 hover:text-blue-800 font-medium">Sign up here</button>
+            </p>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="text-center mt-8 text-sm text-gray-500">
+      <p>© 2024 SmartWaste Connect. All rights reserved.</p>
+    </div>
+  </div>
+
+  <script>
+    // initialize lucide icons
+    if (window.lucide) { window.lucide.createIcons(); }
+
+    // State
+    let activeTab = 'citizen';
+    const formData = { username: '', password: '', captcha: '' };
+    let captchaCode = '';
+    let isLoading = false;
+
+    // Elements
+    const tabs = document.querySelectorAll('.tab-trigger');
+    const usernameInput = document.getElementById('username');
+    const passwordInput = document.getElementById('password');
+    const captchaInput = document.getElementById('captcha');
+    const captchaBox = document.getElementById('captchaBox');
+    const refreshCaptchaBtn = document.getElementById('refreshCaptcha');
+    const togglePasswordBtn = document.getElementById('togglePassword');
+    const loginForm = document.getElementById('loginForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const errorContainer = document.getElementById('errorContainer');
+    const errorMessage = document.getElementById('errorMessage');
+    const successContainer = document.getElementById('successContainer');
+    const successMessage = document.getElementById('successMessage');
+    const labelUsername = document.getElementById('label-username');
+    const signupBtn = document.getElementById('signupBtn');
+
+    // Keep last selected role in localStorage so demo flow remembers it
+    const LAST_ROLE_KEY = 'smartwaste:lastRole';
+
+    // update UI of role tabs and labels
+    function updateTabUI() {
+      tabs.forEach(btn => {
+        if (btn.getAttribute('data-value') === activeTab) {
+          btn.classList.add('bg-blue-50', 'border-blue-300');
+          btn.classList.remove('bg-white');
+        } else {
+          btn.classList.remove('bg-blue-50', 'border-blue-300');
+          btn.classList.add('bg-white');
+        }
+      });
+      if (activeTab === 'citizen') {
+        labelUsername.textContent = 'Username / Phone Number';
+        usernameInput.placeholder = 'Enter username or phone';
+      } else {
+        labelUsername.textContent = 'Username';
+        usernameInput.placeholder = 'Enter username';
+      }
+      try { localStorage.setItem(LAST_ROLE_KEY, activeTab); } catch (err) { /* ignore */ }
+    }
+
+    // attach tab click handlers
+    tabs.forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.getAttribute('data-value');
+        updateTabUI();
+      });
+    });
+
+    // captcha generation
+    function generateCaptcha() {
+      const code = Math.floor(10000 + Math.random() * 90000).toString();
+      captchaCode = code;
+      captchaBox.textContent = code;
+      captchaInput.value = '';
+    }
+
+    refreshCaptchaBtn.addEventListener('click', generateCaptcha);
+
+    // password visibility toggle using lucide icons safely
+    let passwordVisible = false;
+    function renderPasswordIcon() {
+      // replace inner svg using lucide API
+      if (!window.lucide) return;
+      const svgHtml = passwordVisible ? window.lucide.icons['eye-off'].toSvg() : window.lucide.icons['eye'].toSvg();
+      // set innerHTML of button to the svg
+      togglePasswordBtn.innerHTML = svgHtml;
+    }
+    function updateEyeIcon() {
+      passwordInput.type = passwordVisible ? 'text' : 'password';
+      renderPasswordIcon();
+    }
+    togglePasswordBtn.addEventListener('click', () => { passwordVisible = !passwordVisible; updateEyeIcon(); });
+
+    // form inputs update
+    usernameInput.addEventListener('input', (e) => formData.username = e.target.value);
+    passwordInput.addEventListener('input', (e) => formData.password = e.target.value);
+    captchaInput.addEventListener('input', (e) => formData.captcha = e.target.value);
+
+    // small helper UI functions
+    function showError(msg) { successContainer.style.display = 'none'; errorMessage.textContent = msg; errorContainer.style.display = 'block'; }
+    function hideError() { errorMessage.textContent = ''; errorContainer.style.display = 'none'; }
+    function showSuccess(msg) { hideError(); successMessage.textContent = msg; successContainer.style.display = 'block'; }
+    function hideSuccess() { successMessage.textContent = ''; successContainer.style.display = 'none'; }
+
+    // map role -> local dashboard filename (case-insensitive)
+    function getDashboardUrlForRole(role) {
+      const r = (role || '').toString().toLowerCase();
+      switch (r) {
+        case 'admin': return 'admin-dashboard.html';                 // admin page
+        case 'driver': return 'driver-dashboard.html';    // driver page
+        case 'citizen': default: return 'citizen-dashboard.html'; // citizen page / default
+      }
+    }
+
+    // When login is successful use server's role if available. If server fails, fallback to selected role.
+    // Also support demo fallback: if fetch fails, we still open the local dashboard so the demo flow works offline.
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideError(); hideSuccess();
+
+      formData.username = usernameInput.value.trim();
+      formData.password = passwordInput.value;
+      formData.captcha = captchaInput.value.trim();
+
+      // basic captcha check
+      if (formData.captcha !== captchaCode) {
+        showError('Invalid captcha code');
+        return;
+      }
+
+      // disable button + show loading text
+      isLoading = true;
+      submitBtn.disabled = true;
+      const originalText = submitBtn.textContent;
+      submitBtn.textContent = 'Logging in...';
+
+      // Build login payload
+      const payload = { username: formData.username, password: formData.password, role: activeTab };
+
+      try {
+        // Try contacting server (if you have a server). If your demo doesn't have a server,
+        // the fetch will fail and we will fallback to opening the local dashboard below.
+        const resp = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        // parse response safely
+        let data = null;
+        try { data = await resp.json(); } catch (err) { /* non-json response */ }
+
+        if (resp.ok && data) {
+          // store token/user (if available) but ignore storage errors
+          try {
+            if (data.user) localStorage.setItem('user', JSON.stringify(data.user));
+            if (data.token) localStorage.setItem('token', data.token);
+          } catch (err) { console.warn('localStorage error', err); }
+
+          // prefer server role, fallback to selected tab
+          const serverRole = (data.user && data.user.role) ? data.user.role : activeTab;
+          const dashboardUrl = getDashboardUrlForRole(serverRole);
+
+          // open in new tab if possible
+          try {
+            window.open(dashboardUrl, '_blank');
+            showSuccess('Login successful — dashboard opened in a new tab.');
+          } catch (err) {
+            window.location.href = dashboardUrl;
+          }
+        } else {
+          // If server returned non-ok (e.g. 401), show server message if present.
+          // But also allow demo fallback: open based on selected tab if you want to demo without server.
+          if (data && data.message) {
+            // show server message, but give demo fallback option
+            showError(data.message + ' — Opening demo dashboard for selected role.');
+          } else {
+            showError('Login failed (server). Opening demo dashboard for selected role.');
+          }
+
+          // Demo fallback: open local dashboard based on selected tab (so offline demo works)
+          const fallbackUrl = getDashboardUrlForRole(activeTab);
+          try {
+            window.open(fallbackUrl, '_blank');
+            // also show success message after small delay
+            setTimeout(() => showSuccess('Demo dashboard opened (offline fallback).'), 400);
+          } catch (err) {
+            window.location.href = fallbackUrl;
+          }
+        }
+      } catch (err) {
+        // Network/fetch error: fallback to demo dashboard so the login flow still works offline
+        console.warn('Network or fetch error during login:', err);
+        showError('Network error. Opening demo dashboard for selected role.');
+
+        const fallbackUrl = getDashboardUrlForRole(activeTab);
+        try {
+          window.open(fallbackUrl, '_blank');
+          showSuccess('Demo dashboard opened (offline fallback).');
+        } catch (err) {
+          window.location.href = fallbackUrl;
+        }
+      } finally {
+        isLoading = false;
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+      }
+    });
+
+    // Signup button behavior
+    signupBtn.addEventListener('click', () => { window.location.href = '/register'; });
+
+    // initialize on load: preselect last role if available
+    (function init() {
+      try {
+        const storedRole = localStorage.getItem(LAST_ROLE_KEY);
+        if (storedRole) activeTab = storedRole;
+      } catch (err) { /* ignore */ }
+
+      generateCaptcha();
+      updateTabUI();
+      updateEyeIcon();
+
+      // create lucide icons once more after dynamic innerHTML updates
+      if (window.lucide) { window.lucide.createIcons(); }
+    })();
+
+  </script>
+</body>
+</html>

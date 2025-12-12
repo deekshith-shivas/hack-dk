@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SmartWaste Connect — Unified Admin (Demo)</title>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root{
+      --bg:#f4f6fb; --card:#ffffff; --muted:#6b7280; --accent:#0A3D62; --accent-2:#3C9EE7;
+    }
+    *{box-sizing:border-box;font-family:Inter,system-ui,Arial,sans-serif}
+    body{margin:0;background:var(--bg);color:#082033}
+    .app{display:flex;height:100vh;overflow:hidden}
+    .sidebar{width:300px;background:#fff;border-right:1px solid #eef2f7;padding:16px;display:flex;flex-direction:column;gap:14px}
+    .logo{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:white;display:flex;align-items:center;justify-content:center;font-weight:700}
+    .nav{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+    .nav a{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;color:#0b1720;text-decoration:none;cursor:pointer}
+    .nav a.active{background:linear-gradient(90deg,var(--accent-2),#72c5ff);color:#fff}
+    .smallbtn{background:transparent;border:1px solid #e6eefc;padding:8px;border-radius:8px;cursor:pointer}
+    .bigbtn{background:var(--accent-2);color:#fff;padding:10px;border-radius:10px;border:none;cursor:pointer;width:100%}
+    .card{background:var(--card);padding:12px;border-radius:10px;box-shadow:0 6px 20px rgba(8,20,40,0.04)}
+    .cards-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    .mini{font-size:12px;color:var(--muted)}
+    .main{flex:1;display:flex;flex-direction:column}
+    .header{height:64px;background:#fff;border-bottom:1px solid #eef2f7;display:flex;align-items:center;justify-content:space-between;padding:0 18px}
+    .content{display:flex;flex:1;gap:16px;padding:16px;align-items:stretch;overflow:hidden}
+    .map-area{flex:2;display:flex;flex-direction:column;gap:12px}
+    #map{flex:1;border-radius:12px;box-shadow:0 6px 20px rgba(8,20,40,0.04);overflow:hidden;height:calc(100vh - 180px)}
+    .rightpanel{width:480px;display:flex;flex-direction:column;gap:12px;overflow:auto;padding-bottom:20px}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;text-align:left;font-size:13px;border-bottom:1px solid #f1f5f9}
+    th{color:var(--muted);font-size:12px}
+    .status-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+    .status-green{background:#10b981}
+    .status-yellow{background:#f59e0b}
+    .status-red{background:#ef4444}
+    .toast-wrap{position:fixed;right:16px;top:84px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+    .toast{background:#fff;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.12);border-left:6px solid #ef4444}
+    .modal-overlay{position:fixed;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;z-index:9998}
+    .login-card{width:360px;background:#fff;padding:18px;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,0.18)}
+    .hidden{display:none}
+    .pill{padding:6px 10px;border-radius:999px;background:#eef6ff;color:#0b66b0;font-weight:600}
+    @media(max-width:980px){.sidebar{display:none}.rightpanel{display:none}#map{height:calc(100vh - 120px)}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div style="display:flex;gap:12px;align-items:center">
+        <div class="logo">SW</div>
+        <div>
+          <div style="font-weight:700">SmartWaste</div>
+          <div class="mini" id="orgLabel">Tumkur Admin</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="mini">Admin</div>
+            <div style="font-weight:700" id="adminName">—</div>
+          </div>
+        </div>
+
+        <div style="margin-top:10px" class="cards-grid">
+          <div class="card">
+            <div class="mini">Active Trucks (City)</div>
+            <div style="font-weight:700;font-size:18px" id="statTrucks">—</div>
+            <div class="mini">Total Vehicles</div>
+            <div style="font-weight:600" id="statTotalVehicles">—</div>
+          </div>
+          <div class="card">
+            <div class="mini">Registered Drivers</div>
+            <div style="font-weight:700;font-size:18px" id="statDrivers">—</div>
+            <div class="mini">Online Drivers</div>
+            <div style="font-weight:600" id="statDriversOnline">—</div>
+          </div>
+          <div class="card">
+            <div class="mini">Pending Pickups</div>
+            <div style="font-weight:700;font-size:18px" id="statPending">—</div>
+          </div>
+          <div class="card">
+            <div class="mini">Urgent Bins</div>
+            <div style="font-weight:700;font-size:18px" id="statUrgent">—</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav card" id="sidebarNav">
+        <a data-page="dashboard" class="active">🏠 Dashboard</a>
+        <a data-page="map">🗺️ Live Map</a>
+        <a data-page="dispatch">⚙️ Dispatch</a>
+        <a data-page="bins">🗑️ Bins</a>
+        <a data-page="fleet">🚛 Fleet</a>
+        <a data-page="drivers">👷 Drivers</a>
+        <a data-page="alerts">🚨 Alerts</a>
+        <a data-page="maintenance">🔧 Maintenance</a>
+        <a data-page="analytics">📈 Analytics</a>
+        <a data-page="reports">🗂️ Reports</a>
+        <a data-page="settings">⚙️ Settings</a>
+      </nav>
+
+      <div class="card">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="smallbtn" id="btnSeedMore">Seed More (220/220/500)</button>
+          <button class="smallbtn" id="btnAddVehicles">➕ Add Vehicles</button>
+          <button class="smallbtn" id="btnRemoveVehicles">➖ Remove Vehicles</button>
+          <button class="smallbtn" id="btnClearSeed">Reset Seed (clear)</button>
+          <button class="smallbtn" id="btnSaveLocal">Save to localStorage</button>
+        </div>
+      </div>
+
+      <div style="margin-top:auto">
+        <div style="display:flex;gap:8px;align-items:center;justify-content:space-between">
+          <div class="mini">© Team DCode • SmartWaste</div>
+          <button class="smallbtn" id="btnLogoutSidebar">Logout</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main">
+      <div class="header">
+        <div style="font-weight:700;color:var(--muted)" id="headerTitle">Admin Panel</div>
+        <div style="font-weight:700;color:var(--accent)">SmartWaste Connect — Tumkur Operations</div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="smallbtn" id="btnCenter">Center</button>
+            <button class="smallbtn" id="btnPlay">Play</button>
+            <button class="smallbtn" id="btnPause">Pause</button>
+          </div>
+          <div style="text-align:right">
+            <div style="font-weight:700" id="headerUser">—</div>
+            <div class="mini" id="headerCity">City Tumkur</div>
+          </div>
+          <button class="smallbtn" id="btnLogoutTop">Logout</button>
+        </div>
+      </div>
+
+      <div class="content">
+        <!-- MAP AREA -->
+        <div class="map-area">
+          <div style="display:flex;gap:12px;align-items:center;justify-content:space-between">
+            <div style="display:flex;gap:12px;align-items:center">
+              <div style="font-weight:700">Live Map</div>
+              <div class="mini">Multi-layer, trucks, requests, heat</div>
+            </div>
+            <div class="mini">
+              <label>Auto-refresh</label>
+              <input type="checkbox" id="autoRefresh" checked style="transform:scale(1.1)" />
+            </div>
+          </div>
+
+          <div id="map"></div>
+        </div>
+
+        <!-- RIGHT PANELS -->
+        <aside class="rightpanel">
+          <!-- Dashboard Page (default) -->
+          <div class="card page" id="page-dashboard">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <h2 style="margin:0">Overview</h2>
+                <div class="mini">Snapshot of current city operations — unified demo</div>
+              </div>
+              <div style="display:flex;gap:8px">
+                <button class="smallbtn" onclick="downloadCSV()">Export CSV</button>
+                <button class="bigbtn" onclick="runAutoDispatch()">Run Auto-Dispatch</button>
+              </div>
+            </div>
+
+            <div style="margin-top:12px" class="cards-grid">
+              <div class="card">
+                <div class="mini">Active Trucks (City)</div>
+                <div style="font-weight:700;font-size:20px" id="cardTrucks">—</div>
+                <div class="mini">All vehicles (demo)</div>
+                <div style="font-weight:600" id="cardTotalVehicles">—</div>
+              </div>
+              <div class="card">
+                <div class="mini">Registered Drivers</div>
+                <div style="font-weight:700;font-size:20px" id="cardDrivers">—</div>
+                <div class="mini">Online drivers</div>
+                <div style="font-weight:600" id="cardDriversOnline">—</div>
+              </div>
+              <div class="card">
+                <div class="mini">Pending Requests</div>
+                <div style="font-weight:700;font-size:20px" id="cardPending">—</div>
+              </div>
+              <div class="card">
+                <div class="mini">Urgent Requests</div>
+                <div style="font-weight:700;font-size:20px" id="cardUrgent">—</div>
+              </div>
+            </div>
+
+            <div style="margin-top:12px" class="card">
+              <h3 style="margin:0 0 8px">Top 10 Current Requests</h3>
+              <div id="topRequests" style="max-height:220px;overflow:auto"></div>
+            </div>
+          </div>
+
+          <!-- Map Page -->
+          <div class="card page" id="page-map" style="display:none">
+            <h3 style="margin:0 0 8px">Map Layers</h3>
+            <div class="mini">Toggle layers via map control (top-right)</div>
+          </div>
+
+          <!-- Dispatch Page -->
+          <div class="card page" id="page-dispatch" style="display:none">
+            <h3 style="margin:0 0 8px">Dispatch</h3>
+            <div class="mini">Manual dispatch and override controls</div>
+            <div style="margin-top:10px;display:flex;gap:8px">
+              <select id="selectTruck" style="flex:1;padding:8px;border-radius:8px;border:1px solid #eef6ff"></select>
+              <select id="selectDriver" style="flex:1;padding:8px;border-radius:8px;border:1px solid #eef6ff"></select>
+              <button class="bigbtn" onclick="manualAssign()">Assign Selected</button>
+            </div>
+            <div style="margin-top:12px">
+              <div class="mini">Pending Tasks</div>
+              <div id="dispatchTasks" style="margin-top:8px;max-height:240px;overflow:auto"></div>
+            </div>
+          </div>
+
+          <!-- Fleet -->
+          <div class="card page" id="page-fleet" style="display:none">
+            <h3 style="margin:0 0 8px">Fleet</h3>
+            <table>
+              <thead><tr><th>Truck</th><th>Driver</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="fleetMgmtTable"></tbody>
+            </table>
+          </div>
+
+          <!-- Drivers -->
+          <div class="card page" id="page-drivers" style="display:none">
+            <h3 style="margin:0 0 8px">Drivers</h3>
+            <div id="driversList" style="margin-top:8px;max-height:300px;overflow:auto"></div>
+          </div>
+
+          <!-- Alerts -->
+          <div class="card page" id="page-alerts" style="display:none">
+            <h3 style="margin:0 0 8px">Alerts Center</h3>
+            <div id="alertsList" style="max-height:300px;overflow:auto"></div>
+          </div>
+
+          <!-- Maintenance -->
+          <div class="card page" id="page-maintenance" style="display:none">
+            <h3 style="margin:0 0 8px">Maintenance Logs</h3>
+            <div id="maintenanceList" style="max-height:300px;overflow:auto"></div>
+          </div>
+
+          <!-- Analytics -->
+          <div class="card page" id="page-analytics" style="display:none">
+            <h3 style="margin:0 0 8px">Analytics (Demo)</h3>
+            <div class="mini">Simple analytics summary</div>
+            <div style="margin-top:8px" id="analyticsSummary"></div>
+          </div>
+
+          <!-- Reports -->
+          <div class="card page" id="page-reports" style="display:none">
+            <h3 style="margin:0 0 8px">Reports</h3>
+            <div class="mini">Generate demo reports</div>
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <button class="smallbtn" onclick="showToast('Summary report (demo)')">Summary</button>
+              <button class="smallbtn" onclick="showToast('Collections report (demo)')">Collections</button>
+              <button class="smallbtn" onclick="showToast('Earnings report (demo)')">Earnings</button>
+            </div>
+          </div>
+
+          <!-- Settings -->
+          <div class="card page" id="page-settings" style="display:none">
+            <h3 style="margin:0 0 8px">Settings</h3>
+            <div class="mini">Map mode, thresholds, demo controls</div>
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <label class="mini">Seed counts</label>
+              <input id="seedCounts" value="180,180,420" style="flex:1;padding:8px;border-radius:8px;border:1px solid #eef6ff" />
+              <button class="smallbtn" id="btnCustomSeed">Run Seed</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <!-- Login Modal (shows if no user) -->
+  <div id="loginOverlay" class="modal-overlay hidden">
+    <div class="login-card">
+      <h3 style="margin:0 0 6px">Login — Admin Demo</h3>
+      <div class="mini" style="margin-bottom:12px">Enter any name and click Login. This demo stores user in localStorage.</div>
+      <label class="mini">Name</label>
+      <input id="loginName" style="width:100%;padding:8px;border-radius:8px;border:1px solid #eef6ff;margin-bottom:8px" />
+      <label class="mini">Role</label>
+      <select id="loginRole" style="width:100%;padding:8px;border-radius:8px;border:1px solid #eef6ff;margin-bottom:12px">
+        <option>ADMIN</option>
+        <option>DRIVER</option>
+        <option>CITIZEN</option>
+      </select>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="smallbtn" id="closeLogin">Close</button>
+        <button class="bigbtn" id="doLogin">Login</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Driver Modal minimal -->
+  <div class="modal-overlay hidden" id="driverModalWrap">
+    <div class="card" style="width:420px;">
+      <h3 id="driverModalTitle">Edit Driver</h3>
+      <div style="margin-top:8px">
+        <label class="mini">Driver ID</label>
+        <input id="driverIdInput" style="width:100%;padding:8px;border-radius:8px;border:1px solid #eef6ff" />
+        <label class="mini" style="margin-top:8px">Name</label>
+        <input id="driverNameInput" style="width:100%;padding:8px;border-radius:8px;border:1px solid #eef6ff" />
+        <label class="mini" style="margin-top:8px">Phone</label>
+        <input id="driverPhoneInput" style="width:100%;padding:8px;border-radius:8px;border:1px solid #eef6ff" />
+        <label class="mini" style="margin-top:8px">Assigned Truck ID</label>
+        <input id="driverTruckInput" style="width:100%;padding:8px;border-radius:8px;border:1px solid #eef6ff" />
+        <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
+          <button class="smallbtn" id="closeDriverBtn">Close</button>
+          <button class="bigbtn" id="saveDriverBtn">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaflet -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    /***** Demo persistence key and Tumkur center *****/
+    const STORAGE_KEY = 'smartwaste_demo_seed_v1';
+    const CENTER = [13.3409, 77.1013];
+
+    /***** data arrays *****/
+    let trucks = [], drivers = [], requests = [], alerts = [], maintenanceLogs = [];
+
+    // map & layers
+    let map, truckLayer, requestLayer, routeLayer;
+    let truckMarkers = {}, requestMarkers = {};
+    let simInterval = null, simRunning = false;
+    let selectedRequestId = null;
+
+    /***** UI helpers *****/
+    function showToast(msg) {
+      const w = document.getElementById('toastWrap');
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.innerText = msg;
+      w.prepend(t);
+      setTimeout(()=>{ t.style.opacity = 0; setTimeout(()=>t.remove(),300); }, 3500);
+    }
+
+    function saveState() {
+      const payload = { trucks, drivers, requests, alerts, maintenanceLogs };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      showToast('Saved demo state locally');
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      try {
+        const p = JSON.parse(raw);
+        trucks = p.trucks || [];
+        drivers = p.drivers || [];
+        requests = p.requests || [];
+        alerts = p.alerts || [];
+        maintenanceLogs = p.maintenanceLogs || [];
+        return true;
+      } catch(e){ console.error('load error',e); return false; }
+    }
+
+    function clearSeed() {
+      if (!confirm('Clear seeded demo data from localStorage?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
+
+    /***** Add / Remove vehicles utilities *****/
+    // remove either integer count or fraction (0<x<1)
+    function removeSomeVehicles(countOrFraction = 0.25) {
+      if (!trucks || trucks.length === 0) { showToast('No trucks to remove'); return 0; }
+      let removeCount = 0;
+      if (typeof countOrFraction === 'number' && countOrFraction > 0 && countOrFraction < 1) {
+        removeCount = Math.max(1, Math.floor(trucks.length * countOrFraction));
+      } else {
+        removeCount = Math.max(0, Math.min(trucks.length, Math.floor(Number(countOrFraction) || 0)));
+        if (removeCount === 0) {
+          showToast('Specify a non-zero number or fraction');
+          return 0;
+        }
+      }
+      const removed = [];
+      for (let i = 0; i < removeCount; i++) {
+        if (trucks.length === 0) break;
+        const idx = Math.floor(Math.random() * trucks.length);
+        const rem = trucks.splice(idx, 1)[0];
+        if (rem) removed.push(rem.id);
+      }
+      // remove markers & unassign drivers whose truck was removed
+      removed.forEach(id => {
+        if (truckMarkers[id]) {
+          try { truckLayer.removeLayer(truckMarkers[id]); } catch(e){}
+          delete truckMarkers[id];
+        }
+        drivers.forEach(d => { if (d.truckId === id) d.truckId = null; });
+      });
+      saveState();
+      refreshStats();
+      populateTables();
+      showToast(`Removed ${removed.length} trucks`);
+      return removed.length;
+    }
+
+    // add trucks (and matching drivers)
+    function addVehicles(count = 10) {
+      if (!count || isNaN(count) || count <= 0) { showToast('Enter a positive number to add'); return 0; }
+      const baseT = trucks.length ? trucks.length + 1000 : 1000;
+      const added = [];
+      for (let i = 0; i < count; i++) {
+        const id = 'T-' + (baseT + i + Math.floor(Math.random()*900));
+        const lat = CENTER[0] + (Math.random() - 0.5) * 0.08;
+        const lng = CENTER[1] + (Math.random() - 0.5) * 0.09;
+        const status = Math.random() < 0.75 ? 'on_route' : (Math.random() < 0.5 ? 'idle' : 'maintenance');
+        trucks.push({ id, lat, lng, status, speed: 0.0003 + Math.random()*0.001 });
+        // optionally create driver for some trucks
+        if (Math.random() < 0.6) {
+          const did = 'D-' + (3000 + drivers.length + Math.floor(Math.random()*1000));
+          drivers.push({ id: did, name: 'Drv ' + did, phone: '+91' + (900000000 + Math.floor(Math.random()*90000000)), truckId: id, online: Math.random() < 0.7 });
+        }
+        added.push(id);
+      }
+      buildMarkers();
+      saveState();
+      showToast(`Added ${added.length} trucks`);
+      return added.length;
+    }
+
+    /***** Seed function (creates trucks/drivers/requests) *****/
+    function seedDemo(truckCount=180, driverCount=180, requestCount=420) {
+      const baseT = trucks.length ? trucks.length + 1000 : 1000;
+      for (let i=0;i<truckCount;i++){
+        const id = 'T-'+(baseT+i);
+        const lat = CENTER[0] + (Math.random()-0.5)*0.08;
+        const lng = CENTER[1] + (Math.random()-0.5)*0.09;
+        const status = Math.random()<0.75 ? 'on_route' : (Math.random()<0.5 ? 'idle':'maintenance');
+        trucks.push({ id, lat, lng, status, speed: 0.0003 + Math.random()*0.001 });
+      }
+      for (let i=0;i<driverCount;i++){
+        const id = 'D-'+(3000+i+drivers.length);
+        const truckAssigned = trucks[i] ? trucks[i].id : null;
+        drivers.push({ id, name:'Drv '+id, phone:'+91'+(900000000 + Math.floor(Math.random()*90000000)), truckId: truckAssigned, online: Math.random()<0.6 });
+      }
+      const placeTypes = ['Market','Temple','Home','Office','Road','School','Hospital','Park'];
+      for (let i=0;i<requestCount;i++){
+        const id = Math.floor(200000 + Math.random()*700000) + i;
+        const pt = placeTypes[Math.floor(Math.random()*placeTypes.length)];
+        const lat = CENTER[0] + (Math.random()-0.5)*0.08;
+        const lng = CENTER[1] + (Math.random()-0.5)*0.09;
+        const urgency = Math.random()<0.12 ? 'high' : (Math.random()<0.45 ? 'medium' : 'low');
+        requests.push({ id, lat, lng, place: `${pt} ${Math.floor(Math.random()*900)}`, placeType: pt, urgency, created: Date.now() - Math.floor(Math.random()*1000*60*60*24), assignedDriverId: null });
+      }
+      alerts.push({ id:Date.now(), time:Date.now(), text:'Seeded demo alert', severity:'medium' });
+      maintenanceLogs.push({ truck: trucks[0]?.id || 'T-1000', date:new Date().toISOString().slice(0,10), note:'Seed maintenance'});
+      saveState();
+      buildMarkers(); populateTables();
+      showToast(`Seeded ${truckCount} trucks and ${requestCount} requests`);
+    }
+
+    /***** Map init and layers *****/
+    function initMap(){
+      map = L.map('map', { zoomControl:true }).setView(CENTER,13);
+      const base = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{ maxZoom:19 }).addTo(map);
+      const dark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png');
+
+      truckLayer = L.layerGroup().addTo(map);
+      requestLayer = L.layerGroup().addTo(map);
+      routeLayer = L.layerGroup().addTo(map);
+
+      const overlays = { "Trucks": truckLayer, "Requests": requestLayer, "Routes": routeLayer };
+      L.control.layers({ "OSM": base, "Dark": dark }, overlays, { collapsed:false }).addTo(map);
+
+      const legend = L.control({ position:'topright' });
+      legend.onAdd = function(){
+        const div = L.DomUtil.create('div','info legend card');
+        div.style.padding='8px'; div.style.minWidth='160px';
+        div.innerHTML = `<div style="font-weight:700;margin-bottom:6px">Legend</div>
+          <div><span style="display:inline-block;width:10px;height:10px;background:#10b981;border-radius:50%;margin-right:6px"></span>Low</div>
+          <div><span style="display:inline-block;width:10px;height:10px;background:#f59e0b;border-radius:50%;margin-right:6px"></span>Medium</div>
+          <div><span style="display:inline-block;width:10px;height:10px;background:#ef4444;border-radius:50%;margin-right:6px"></span>High</div>`;
+        return div;
+      };
+      legend.addTo(map);
+    }
+
+    function buildMarkers(){
+      if (!map) return;
+      truckLayer.clearLayers(); requestLayer.clearLayers(); routeLayer.clearLayers();
+      truckMarkers = {}; requestMarkers = {};
+
+      const truckIcon = L.divIcon({ className:'truck-icon', html:'🚛', iconSize:[26,26], iconAnchor:[13,13] });
+
+      trucks.forEach(t=>{
+        const marker = L.marker([t.lat, t.lng], { icon: truckIcon, title: t.id });
+        const drvLabel = getDriverForTruck(t.id) || '—';
+        marker.bindPopup(`<b>${t.id}</b><br>Status: ${t.status}<br>Driver: ${drvLabel}`);
+        marker.addTo(truckLayer);
+        truckMarkers[t.id] = marker;
+      });
+
+      requests.forEach(r=>{
+        const color = r.urgency==='high' ? '#ef4444' : r.urgency==='medium' ? '#f59e0b' : '#10b981';
+        const cm = L.circleMarker([r.lat,r.lng], { radius:7, fillColor:color, color:'#fff', weight:1, fillOpacity:1 });
+        const driverName = r.assignedDriverId ? getDriverById(r.assignedDriverId).name : 'Unassigned';
+        cm.bindPopup(`<b>Req #${r.id}</b><br>${r.place}<br>Type: ${r.placeType}<br>Urgency: ${r.urgency}<br>Driver: <strong>${driverName}</strong>`);
+        cm.on('click',()=>selectRequest(r.id));
+        cm.addTo(requestLayer);
+        requestMarkers[r.id] = cm;
+        L.circle([r.lat, r.lng], { radius:120, color:color, fillColor:color, fillOpacity:0.06, weight:0 }).addTo(routeLayer);
+      });
+
+      // simple polylines for first N trucks
+      trucks.slice(0,25).forEach((t,i)=>{
+        L.polyline([[t.lat,t.lng],[CENTER[0]+(i*0.0008),CENTER[1]+(i*0.0008)]], { color:'#3C9EE7', opacity:0.25 }).addTo(routeLayer);
+      });
+
+      refreshStats(); populateTables(); fillSelects(); renderMaintenance(); renderAnalytics();
+    }
+
+    function getDriverForTruck(truckId){
+      const d = drivers.find(x=>x.truckId===truckId);
+      return d ? `${d.name} (${d.id})` : null;
+    }
+    function getDriverById(id){ return drivers.find(x=>x.id===id) || { id:'', name:'Unknown'}; }
+
+    /***** UI population & stats *****/
+    function refreshStats(){
+      document.getElementById('statTrucks').textContent = trucks.length;
+      document.getElementById('statDrivers').textContent = drivers.length;
+      document.getElementById('statDriversOnline').textContent = drivers.filter(d=>d.online).length;
+      document.getElementById('statPending').textContent = requests.length;
+      document.getElementById('statUrgent').textContent = requests.filter(r=>r.urgency==='high').length;
+
+      document.getElementById('cardTrucks').textContent = trucks.length;
+      document.getElementById('cardDrivers').textContent = drivers.length;
+      document.getElementById('cardDriversOnline').textContent = drivers.filter(d=>d.online).length;
+      document.getElementById('cardPending').textContent = requests.length;
+      document.getElementById('cardUrgent').textContent = requests.filter(r=>r.urgency==='high').length;
+      document.getElementById('cardTotalVehicles').textContent = trucks.length;
+      document.getElementById('statTotalVehicles').textContent = trucks.length;
+    }
+
+    function populateTables(){
+      // top requests
+      const top = requests.slice().sort((a,b)=>{
+        const pa = (a.urgency==='high'?3:a.urgency==='medium'?2:1);
+        const pb = (b.urgency==='high'?3:b.urgency==='medium'?2:1);
+        if (pb!==pa) return pb-pa;
+        return b.created - a.created;
+      }).slice(0,10);
+      const tr = document.getElementById('topRequests'); tr.innerHTML='';
+      top.forEach(r=>{
+        const div = document.createElement('div');
+        div.style.display='flex'; div.style.justifyContent='space-between'; div.style.padding='8px'; div.style.borderBottom='1px solid #f3f6fb';
+        const left = document.createElement('div');
+        left.innerHTML = `<strong>#${r.id}</strong> <div class="mini">${r.placeType} • ${r.place}</div><div class="mini">Urgency: ${r.urgency}</div>`;
+        const right = document.createElement('div'); right.style.textAlign='right';
+        right.innerHTML = `<div class="mini">${timeAgo(r.created)}</div><div class="mini">${r.assignedDriverId ? getDriverById(r.assignedDriverId).name : 'Unassigned'}</div>`;
+        div.appendChild(left); div.appendChild(right);
+        tr.appendChild(div);
+      });
+
+      // dispatch tasks
+      const dt = document.getElementById('dispatchTasks'); if (dt){ dt.innerHTML=''; requests.forEach(r=>{
+        const div = document.createElement('div'); div.className='mini'; div.style.padding='8px'; div.style.borderBottom='1px solid #f3f6fb';
+        const driverOptions = drivers.map(d=>`<option value="${d.id}">${d.name} • ${d.id}</option>`).join('');
+        div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div>#${r.id} • ${r.placeType}</div><div style="display:flex;gap:6px"><select id="sel_${r.id}" style="padding:6px;border-radius:8px;border:1px solid #eef6ff">${driverOptions}</select><button class="smallbtn" onclick="assignDriverForRequest('${r.id}')">Assign</button></div></div>`;
+        dt.appendChild(div);
+      }); }
+
+      // fleet table
+      const ft = document.getElementById('fleetMgmtTable'); if (ft){ ft.innerHTML=''; trucks.forEach(t=>{
+        const tr = document.createElement('tr'); const driver = drivers.find(d=>d.truckId===t.id);
+        tr.innerHTML = `<td>${t.id}</td><td>${driver?driver.name+' ('+driver.id+')':'Unassigned'}</td><td>${t.status}</td><td><button class="smallbtn" onclick="focusTruck('${t.id}')">Focus</button></td>`;
+        ft.appendChild(tr);
+      }); }
+
+      // drivers list
+      const dl = document.getElementById('driversList'); if (dl){ dl.innerHTML=''; drivers.forEach(dr=>{
+        const div = document.createElement('div'); div.style.padding='8px'; div.style.borderBottom='1px solid #f3f6fb';
+        div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div><strong>${dr.name}</strong><div class="mini">ID: ${dr.id} • Truck: ${dr.truckId || '—'} • ${dr.online?'<span style="color:#10b981">Online</span>':'<span style="color:#f59e0b">Offline</span>'}</div></div><div style="display:flex;gap:6px"><button class="smallbtn" onclick="openDriverModal('${dr.id}')">Edit</button></div></div>`;
+        dl.appendChild(div);
+      }); }
+
+      // alerts
+      const al = document.getElementById('alertsList'); if (al){ al.innerHTML=''; alerts.slice().forEach(a=>{
+        const div = document.createElement('div'); div.style.padding='8px'; div.style.borderBottom='1px solid #f3f6fb';
+        div.innerHTML = `<div style="display:flex;justify-content:space-between"><div><strong>${a.text}</strong><div class="mini">${new Date(a.time).toLocaleString()}</div></div><div><span style="color:${a.severity==='high'?'#ef4444':'#f59e0b'}">${a.severity}</span></div></div>`;
+        al.appendChild(div);
+      }); }
+
+      refreshStats();
+    }
+
+    function renderMaintenance(){
+      const el = document.getElementById('maintenanceList');
+      if (!el) return;
+      el.innerHTML = '';
+      maintenanceLogs.forEach(m=>{
+        const div = document.createElement('div'); div.style.padding='8px'; div.style.borderBottom='1px solid #f3f6fb';
+        div.innerHTML = `<div><strong>${m.truck}</strong><div class="mini">${m.date} • ${m.note}</div></div>`;
+        el.appendChild(div);
+      });
+    }
+
+    function renderAnalytics(){
+      const el = document.getElementById('analyticsSummary');
+      if (!el) return;
+      const totalCollections = Math.max(0, Math.floor(Math.random()*500 + trucks.length*2));
+      const avgResp = (Math.random()*3+1).toFixed(1);
+      const totalEarnings = (Math.floor(Math.random()*4000) + trucks.length*10);
+      el.innerHTML = `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
+        <div class="card"><div class="mini">Total Collections</div><div style="font-weight:700">${totalCollections}</div></div>
+        <div class="card"><div class="mini">Avg Response (h)</div><div style="font-weight:700">${avgResp}</div></div>
+        <div class="card"><div class="mini">Earnings</div><div style="font-weight:700">$${totalEarnings}</div></div>
+        <div class="card"><div class="mini">Active Trucks</div><div style="font-weight:700">${trucks.length}</div></div>
+      </div>`;
+    }
+
+    function timeAgo(ts){
+      const diff = Math.floor((Date.now() - ts) / 1000);
+      if (diff < 60) return diff + 's ago';
+      if (diff < 3600) return Math.floor(diff/60) + 'm ago';
+      if (diff < 86400) return Math.floor(diff/3600) + 'h ago';
+      return Math.floor(diff/86400) + 'd ago';
+    }
+
+    /***** Assign / animations *****/
+    function assignDriverForRequest(reqId){
+      const sel = document.getElementById('sel_' + reqId);
+      if (!sel) return;
+      const driverId = sel.value;
+      const d = drivers.find(x=>x.id===driverId);
+      const r = requests.find(x=>x.id===parseInt(reqId));
+      if (!d || !r) return alert('Driver or request not found');
+      r.assignedDriverId = d.id;
+      if (!d.truckId && trucks[0]) d.truckId = trucks[0].id;
+      populateTables(); buildMarkers(); showToast(`Assigned ${d.name} to request #${r.id}`); saveState();
+      const truck = trucks.find(t=>t.id===d.truckId);
+      if (truck && truckMarkers[truck.id]) animateMarkerTo(truckMarkers[truck.id], [r.lat, r.lng], 1400);
+    }
+
+    function manualAssign(){
+      const truckId = document.getElementById('selectTruck').value;
+      const driverId = document.getElementById('selectDriver').value;
+      if (!selectedRequestId) return alert('Select a request first');
+      if (!truckId) return alert('Select truck');
+      const drv = drivers.find(d=>d.id===driverId);
+      if (drv) drv.truckId = truckId;
+      assignNearestToSelected(driverId);
+    }
+
+    function assignNearestToSelected(driverId=null){
+      if (!selectedRequestId) return alert('Select request first');
+      const req = requests.find(r=>r.id===selectedRequestId);
+      if (!req) return alert('Request not found');
+      const hav = (lat1,lng1,lat2,lng2) => {
+        const R = 6371;
+        const dLat = (lat2-lat1)*Math.PI/180;
+        const dLon = (lng2-lng1)*Math.PI/180;
+        const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+        return 2*R*Math.asin(Math.sqrt(a));
+      };
+      let bestTruck=null, bd=1e9;
+      trucks.forEach(t=>{
+        const d = hav(req.lat, req.lng, t.lat, t.lng);
+        if (d < bd){ bd = d; bestTruck = t; }
+      });
+      if (!bestTruck) return alert('No trucks available');
+      let selectedDriver=null;
+      if (driverId) selectedDriver = drivers.find(d=>d.id===driverId);
+      else selectedDriver = drivers.find(d=>d.truckId===bestTruck.id && d.online) || drivers.find(d=>d.online) || drivers[0];
+      if (selectedDriver) req.assignedDriverId = selectedDriver.id;
+      if (truckMarkers[bestTruck.id]) animateMarkerTo(truckMarkers[bestTruck.id], [req.lat, req.lng], 1600);
+      bestTruck.status = 'dispatched';
+      populateTables();
+      setTimeout(()=>{ requests = requests.filter(r=>r.id !== req.id); buildMarkers(); saveState(); }, 3800);
+    }
+
+    function animateMarkerTo(marker, toLatLng, duration=1200){
+      const from = marker.getLatLng();
+      const to = L.latLng(toLatLng[0], toLatLng[1]);
+      const frames = 24; let i=0;
+      const stepLat = (to.lat - from.lat)/frames, stepLng = (to.lng - from.lng)/frames;
+      const iv = setInterval(()=>{ i++; const next = L.latLng(from.lat + stepLat * i, from.lng + stepLng * i); marker.setLatLng(next); if (i>=frames) clearInterval(iv); }, duration/frames);
+    }
+
+    function selectRequest(id){
+      selectedRequestId = id;
+      Object.keys(requestMarkers).forEach(k => requestMarkers[k].setStyle({ radius:7 }));
+      if (requestMarkers[id]) requestMarkers[id].setStyle({ radius:11, weight:2 });
+      const r = requests.find(rr=>rr.id===id);
+      if (r) map.setView([r.lat, r.lng], 15);
+    }
+    function focusTruck(id){ if (truckMarkers[id]) map.setView(truckMarkers[id].getLatLng(), 15); }
+
+    /***** Simulation: trucks move continuously (real-ish) *****/
+    function startSimulation(){
+      if (simRunning) return; simRunning = true;
+      simInterval = setInterval(()=>{
+        trucks.forEach(t=>{
+          // move trucks with small random vector + speed
+          const angle = Math.random()*Math.PI*2;
+          const dx = Math.cos(angle) * t.speed;
+          const dy = Math.sin(angle) * t.speed;
+          t.lat += dy; t.lng += dx;
+          // wrap around tiny bounds near center to avoid drifting away
+          const maxDelta = 0.06;
+          if (t.lat > CENTER[0]+maxDelta) t.lat = CENTER[0] + (Math.random()-0.5)*maxDelta;
+          if (t.lat < CENTER[0]-maxDelta) t.lat = CENTER[0] + (Math.random()-0.5)*maxDelta;
+          if (t.lng > CENTER[1]+maxDelta) t.lng = CENTER[1] + (Math.random()-0.5)*maxDelta;
+          if (t.lng < CENTER[1]-maxDelta) t.lng = CENTER[1] + (Math.random()-0.5)*maxDelta;
+          if (truckMarkers[t.id]) truckMarkers[t.id].setLatLng([t.lat, t.lng]);
+        });
+
+        // occasionally create a new request
+        if (Math.random() < 0.18 && requests.length < 1200){
+          const id = Math.floor(300000 + Math.random()*400000);
+          const ptList = ['Market','Temple','Home','Office','Road','School','Hospital'];
+          const pType = ptList[Math.floor(Math.random()*ptList.length)];
+          const r = { id, lat: CENTER[0] + (Math.random()-0.5)*0.08, lng: CENTER[1] + (Math.random()-0.5)*0.09, place:'Auto '+id, placeType: pType, urgency: Math.random()<0.12 ? 'high' : Math.random()<0.45 ? 'medium' : 'low', created: Date.now(), assignedDriverId: null };
+          requests.push(r);
+          const color = r.urgency==='high' ? '#ef4444' : r.urgency==='medium' ? '#f59e0b' : '#10b981';
+          const marker = L.circleMarker([r.lat, r.lng], { radius:7, fillColor:color, color:'#fff', weight:1, fillOpacity:1 }).addTo(requestLayer);
+          marker.bindPopup(`<b>Req #${r.id}</b><br>${r.place}<br>Urgency: ${r.urgency}`);
+          marker.on('click',()=>selectRequest(r.id));
+          requestMarkers[r.id] = marker;
+          L.circle([r.lat, r.lng], { radius:120, color:color, fillColor:color, fillOpacity:0.06, weight:0 }).addTo(routeLayer);
+        }
+
+        if (document.getElementById('autoRefresh').checked){
+          refreshStats(); populateTables();
+        }
+      }, 1600);
+    }
+    function stopSimulation(){ if (simInterval) clearInterval(simInterval); simRunning=false; }
+
+    /***** Driver modal editing *****/
+    let currentEditingDriver = null;
+    function openDriverModal(driverId){
+      const d = drivers.find(x=>x.id===driverId);
+      if (!d) return;
+      document.getElementById('driverModalTitle').textContent = `Edit Driver — ${d.id}`;
+      document.getElementById('driverIdInput').value = d.id;
+      document.getElementById('driverNameInput').value = d.name;
+      document.getElementById('driverPhoneInput').value = d.phone;
+      document.getElementById('driverTruckInput').value = d.truckId || '';
+      document.getElementById('driverModalWrap').classList.remove('hidden');
+      currentEditingDriver = d.id;
+    }
+    document.getElementById('closeDriverBtn').addEventListener('click', ()=>{ document.getElementById('driverModalWrap').classList.add('hidden'); });
+    document.getElementById('saveDriverBtn').addEventListener('click', ()=>{ const id = document.getElementById('driverIdInput').value.trim(); const name = document.getElementById('driverNameInput').value.trim(); const phone = document.getElementById('driverPhoneInput').value.trim(); const truckId = document.getElementById('driverTruckInput').value.trim(); const d = drivers.find(x=>x.id===currentEditingDriver); if (d){ d.id = id; d.name = name; d.phone = phone; d.truckId = truckId; document.getElementById('driverModalWrap').classList.add('hidden'); populateTables(); buildMarkers(); saveState(); showToast('Driver updated'); } });
+
+    /***** Misc controls *****/
+    function downloadCSV(){ alert('Export CSV (demo)'); }
+    function runAutoDispatch(){ alert('Auto-dispatch (demo)'); }
+
+    /***** Nav bindings *****/
+    document.querySelectorAll('#sidebarNav a').forEach(a=>{
+      a.addEventListener('click',(e)=>{
+        e.preventDefault(); document.querySelectorAll('#sidebarNav a').forEach(x=>x.classList.remove('active'));
+        a.classList.add('active'); const p = a.dataset.page;
+        document.querySelectorAll('.page').forEach(pg=>pg.style.display='none');
+        const el = document.getElementById('page-'+p);
+        if (el) el.style.display = 'block';
+        document.getElementById('headerTitle').textContent = p==='dashboard' ? 'Admin Panel' : p.charAt(0).toUpperCase()+p.slice(1);
+        if (p==='drivers') populateTables();
+        if (p==='maintenance') renderMaintenance();
+        if (p==='analytics') renderAnalytics();
+      });
+    });
+
+    /***** Buttons *****/
+    document.getElementById('btnSeedMore').addEventListener('click', ()=>seedDemo(220,220,500));
+    document.getElementById('btnClearSeed').addEventListener('click', clearSeed);
+    document.getElementById('btnSaveLocal').addEventListener('click', saveState);
+    document.getElementById('btnCenter').addEventListener('click', ()=>map.setView(CENTER,13));
+    document.getElementById('btnPlay').addEventListener('click', ()=>startSimulation());
+    document.getElementById('btnPause').addEventListener('click', ()=>stopSimulation());
+    document.getElementById('btnAddVehicles').addEventListener('click', ()=>{
+      const inp = prompt('How many vehicles do you want to add?', '20');
+      if (!inp) return;
+      const n = parseInt(inp);
+      if (isNaN(n) || n <= 0) { showToast('Invalid number'); return; }
+      addVehicles(n);
+    });
+    document.getElementById('btnRemoveVehicles').addEventListener('click', ()=>{
+      const inp = prompt('Remove how many trucks? Enter a number (e.g. 10) or a fraction (0.25 to remove 25%)', '0.25');
+      if (!inp) return;
+      const v = Number(inp);
+      if (isNaN(v)) { showToast('Invalid input'); return; }
+      removeSomeVehicles(v);
+    });
+
+    /***** fill selects for manual assign *****/
+    function fillSelects(){
+      const st = document.getElementById('selectTruck'); const sd = document.getElementById('selectDriver');
+      if (st){ st.innerHTML = '<option value="">Select truck</option>'; trucks.forEach(t=> st.insertAdjacentHTML('beforeend', `<option value="${t.id}">${t.id}</option>`)); }
+      if (sd){ sd.innerHTML = '<option value="">Select driver</option>'; drivers.forEach(d=> sd.insertAdjacentHTML('beforeend', `<option value="${d.id}">${d.name} • ${d.id}</option>`)); }
+    }
+
+    /***** Login / Logout (simple localStorage) *****/
+    const USER_KEY = 'smartwaste_user_v1';
+    function showLoginOverlay(show=true){
+      const ov = document.getElementById('loginOverlay');
+      if (show) ov.classList.remove('hidden'); else ov.classList.add('hidden');
+    }
+    function currentUser(){ try{ return JSON.parse(localStorage.getItem(USER_KEY) || 'null'); }catch(e){return null;} }
+    function requireAuth(){
+      const u = currentUser();
+      if (!u){ showLoginOverlay(true); return false; }
+      // update UI
+      document.getElementById('adminName').textContent = u.name || 'Admin';
+      document.getElementById('headerUser').textContent = u.name || 'Admin';
+      return true;
+    }
+    document.getElementById('doLogin').addEventListener('click', ()=>{
+      const name = document.getElementById('loginName').value.trim() || 'Admin Demo';
+      const role = document.getElementById('loginRole').value || 'ADMIN';
+      const token = 'demo-token-'+Math.random().toString(36).slice(2,10);
+      const user = { name, role, token };
+      localStorage.setItem(USER_KEY, JSON.stringify(user));
+      showLoginOverlay(false); initAfterAuth();
+    });
+    document.getElementById('closeLogin').addEventListener('click', ()=> showLoginOverlay(false));
+
+    // logout: remove 25% trucks and then show login overlay (you can change fraction)
+    function doLogout(){
+      if (!confirm('Logout?')) return;
+      // remove 25% on logout (behavior requested earlier)
+      const removed = removeSomeVehicles(0.25);
+      try { localStorage.removeItem(USER_KEY); } catch(e){}
+      showToast(`Logged out — removed ${removed} trucks from demo`);
+      showLoginOverlay(true);
+      document.getElementById('adminName').textContent = '—';
+      document.getElementById('headerUser').textContent = '—';
+    }
+    document.getElementById('btnLogoutTop').addEventListener('click', doLogout);
+    document.getElementById('btnLogoutSidebar').addEventListener('click', doLogout);
+
+    /***** Driver modal open utility assigned onto window for inline onclick usage *****/
+    window.openDriverModal = openDriverModal;
+    window.assignDriverForRequest = assignDriverForRequest;
+    window.focusTruck = focusTruck;
+
+    /***** Boot on load *****/
+    function initAfterAuth(){
+      // try load; seed if none
+      const had = loadState();
+      if (!had){ seedDemo(180,180,420); }
+      initMap();
+      buildMarkers();
+      populateTables();
+      startSimulation();
+      fillSelects();
+      renderMaintenance();
+      renderAnalytics();
+    }
+
+    window.addEventListener('load', ()=>{
+      // if not logged in, show login overlay; else init
+      if (!requireAuth()) return;
+      initAfterAuth();
+      // small UI safety: wire seed button from settings
+      document.getElementById('btnCustomSeed').addEventListener('click', ()=>{
+        const parts = document.getElementById('seedCounts').value.split(',').map(s=>parseInt(s.trim())||0);
+        seedDemo(parts[0]||120, parts[1]||120, parts[2]||300);
+      });
+      // ensure sidebar first page is dashboard
+      document.querySelectorAll('#sidebarNav a')[0].click();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartWaste Driver Portal - Tumkur Operations</title>
+    
+    <!-- Leaflet CSS for Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            /* Color Palette */
+            --primary: #0f766e; /* Teal 700 - More professional */
+            --primary-light: #ccfbf1;
+            --secondary: #3b82f6; /* Blue 500 */
+            --accent: #f59e0b; /* Amber 500 */
+            --danger: #ef4444; /* Red 500 */
+            --dark: #111827;
+            --gray: #6b7280;
+            --light-gray: #f9fafb;
+            --white: #ffffff;
+            --glass: rgba(255, 255, 255, 0.95);
+            
+            /* Spacing & Borders */
+            --radius: 12px;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --header-height: 70px;
+            --sidebar-width: 260px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: #f3f4f6;
+            color: var(--dark);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- Layout --- */
+        .app-container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--white);
+            border-right: 1px solid #e5e7eb;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s ease;
+            z-index: 50;
+        }
+
+        .brand {
+            height: var(--header-height);
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            border-bottom: 1px solid #e5e7eb;
+            background: var(--dark);
+            color: white;
+        }
+
+        .brand i {
+            font-size: 24px;
+            color: var(--primary-light);
+            margin-right: 12px;
+        }
+
+        .brand span {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .nav-menu {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 12px;
+        }
+
+        .nav-btn {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 14px 16px;
+            margin-bottom: 4px;
+            border: none;
+            background: transparent;
+            color: var(--gray);
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: var(--radius);
+            transition: all 0.2s;
+            text-align: left;
+        }
+
+        .nav-btn i {
+            width: 24px;
+            margin-right: 12px;
+        }
+
+        .nav-btn:hover {
+            background-color: var(--light-gray);
+            color: var(--dark);
+        }
+
+        .nav-btn.active {
+            background-color: var(--primary-light);
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .driver-profile {
+            padding: 16px;
+            border-top: 1px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--light-gray);
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--secondary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: #f3f4f6;
+            position: relative;
+        }
+
+        .header {
+            height: var(--header-height);
+            background: var(--white);
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            z-index: 40;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .menu-toggle {
+            display: none; /* Hidden on desktop */
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .page-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--dark);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        /* Status Badge */
+        .status-badge {
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .status-badge.online { background: #ecfdf5; color: #047857; border: 1px solid #10b981; }
+        .status-badge.offline { background: #f3f4f6; color: #6b7280; border: 1px solid #d1d5db; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+        /* Notification Bell */
+        .notif-btn {
+            position: relative;
+            background: white;
+            border: 1px solid #e5e7eb;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            color: var(--gray);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        .notif-btn:hover { background: var(--light-gray); }
+        .badge-count {
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            background: var(--danger);
+            color: white;
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            border: 2px solid white;
+        }
+
+        /* Scrollable Area */
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        /* --- Components --- */
+        .card {
+            background: var(--white);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 24px;
+            margin-bottom: 24px;
+            transition: transform 0.2s;
+            border: 1px solid rgba(0,0,0,0.03);
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--dark);
+        }
+
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+
+        /* Buttons */
+        .btn {
+            padding: 12px 20px;
+            border-radius: 8px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background: var(--primary); color: white; box-shadow: 0 4px 6px rgba(15, 118, 110, 0.2); }
+        .btn-primary:hover { background: #0d9488; }
+        .btn-secondary { background: var(--white); border: 1px solid #d1d5db; color: var(--dark); }
+        .btn-secondary:hover { background: var(--light-gray); border-color: #9ca3af; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-block { width: 100%; }
+        .btn-sm { padding: 8px 12px; font-size: 12px; }
+
+        /* List Items */
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+            border-bottom: 1px solid #f3f4f6;
+        }
+        .list-item:last-child { border-bottom: none; }
+
+        /* Progress Bar */
+        .progress-bg {
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        /* Toast Notification */
+        #toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .toast {
+            background: var(--dark);
+            color: white;
+            padding: 16px 24px;
+            border-radius: 8px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideIn 0.3s ease;
+            font-weight: 500;
+        }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* --- View Specifics --- */
+        .view-section { display: none; }
+        .view-section.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Navigation Mode Overlay */
+        .nav-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            background: white;
+            padding: 16px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .nav-instruction {
+            font-size: 18px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .nav-meta {
+            font-size: 13px;
+            color: var(--gray);
+            margin-top: 4px;
+            margin-left: 36px;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            backdrop-filter: blur(2px);
+            animation: fadeIn 0.2s ease-out;
+        }
+        .modal-box {
+            background: white;
+            padding: 24px;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 320px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            text-align: center;
+            transform: scale(0.95);
+            animation: popIn 0.2s ease-out forwards;
+        }
+        @keyframes popIn { to { transform: scale(1); } }
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            justify-content: center;
+        }
+
+        /* Mobile Responsiveness */
+        @media (max-width: 1024px) {
+            .grid-4, .grid-3 { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                height: 100%;
+                transform: translateX(-100%);
+                box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            }
+            .sidebar.open { transform: translateX(0); }
+            .menu-toggle { display: block; }
+            .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+            .header { padding: 0 16px; }
+            .content-area { padding: 16px; }
+            .overlay {
+                position: fixed;
+                top: 0; left: 0; right: 0; bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 45;
+                display: none;
+            }
+            .overlay.active { display: block; }
+            
+            /* Nav Overlay mobile adjustment */
+            .nav-overlay {
+                flex-direction: column;
+                gap: 12px;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="brand">
+            <i class="fa-solid fa-recycle"></i>
+            <span>SmartWaste</span>
+        </div>
+        
+        <nav class="nav-menu">
+            <button class="nav-btn active" onclick="switchView('dashboard')"><i class="fa-solid fa-gauge-high"></i> Dashboard</button>
+            <button class="nav-btn" onclick="switchView('assignments')"><i class="fa-solid fa-list-check"></i> Assignments</button>
+            <button class="nav-btn" onclick="switchView('mapview')"><i class="fa-solid fa-map-location-dot"></i> Navigation</button>
+            <button class="nav-btn" onclick="switchView('schedule')"><i class="fa-regular fa-calendar-days"></i> Schedule</button>
+            <button class="nav-btn" onclick="switchView('earnings')"><i class="fa-solid fa-wallet"></i> Earnings</button>
+            <button class="nav-btn" onclick="switchView('vehicle')"><i class="fa-solid fa-truck"></i> Vehicle Health</button>
+            <button class="nav-btn" onclick="switchView('completed')"><i class="fa-solid fa-clock-rotate-left"></i> History</button>
+            <button class="nav-btn" onclick="switchView('profile')"><i class="fa-solid fa-user-gear"></i> Profile</button>
+            <button class="nav-btn" onclick="switchView('support')"><i class="fa-solid fa-headset"></i> Support</button>
+        </nav>
+
+        <div class="driver-profile">
+            <div class="avatar">DJ</div>
+            <div>
+                <div style="font-weight: 600; font-size: 14px;">David Jones</div>
+                <div style="font-size: 12px; color: var(--gray);">ID: DRV-4421</div>
+            </div>
+            <button style="margin-left: auto; background: none; border: none; cursor: pointer;" onclick="logout()">
+                <i class="fa-solid fa-right-from-bracket" style="color: var(--danger);"></i>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Overlay for Mobile -->
+    <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <button class="menu-toggle" onclick="toggleSidebar()">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <div class="page-title" id="pageTitle">Tumkur Dashboard</div>
+            </div>
+            <div class="header-actions">
+                <div class="status-badge online" id="statusBadge" onclick="toggleStatus()">
+                    <div class="dot"></div>
+                    <span id="statusText">Online</span>
+                </div>
+                <button class="notif-btn" onclick="switchView('notifications')">
+                    <i class="fa-regular fa-bell"></i>
+                    <span class="badge-count">3</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Scrollable Content Area -->
+        <div class="content-area">
+            
+            <!-- VIEW: DASHBOARD -->
+            <div id="dashboard" class="view-section active">
+                <div class="grid-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title" style="font-size: 14px; color: var(--gray);">Today's Earnings</span>
+                            <i class="fa-solid fa-sack-dollar" style="color: var(--primary);"></i>
+                        </div>
+                        <div style="font-size: 24px; font-weight: 700;">₹1,450.50</div>
+                        <div style="font-size: 12px; color: var(--primary); margin-top: 4px;">+12% from yesterday</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title" style="font-size: 14px; color: var(--gray);">Pending Tasks</span>
+                            <i class="fa-solid fa-box-open" style="color: var(--secondary);"></i>
+                        </div>
+                        <div style="font-size: 24px; font-weight: 700;">4</div>
+                        <div style="font-size: 12px; color: var(--gray); margin-top: 4px;">Tumkur Zone B</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title" style="font-size: 14px; color: var(--gray);">Vehicle Fuel</span>
+                            <i class="fa-solid fa-gas-pump" style="color: var(--accent);"></i>
+                        </div>
+                        <div style="font-size: 24px; font-weight: 700;" id="dashFuel">72%</div>
+                        <div class="progress-bg">
+                            <div class="progress-fill" style="width: 72%; background: var(--accent);" id="dashFuelBar"></div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title" style="font-size: 14px; color: var(--gray);">Driver Rating</span>
+                            <i class="fa-solid fa-star" style="color: #fbbf24;"></i>
+                        </div>
+                        <div style="font-size: 24px; font-weight: 700;">4.8</div>
+                        <div style="font-size: 12px; color: var(--gray); margin-top: 4px;">Top rated in Tumkur</div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card" style="height: 400px; display: flex; flex-direction: column;">
+                        <div class="card-header">
+                            <span class="card-title">Live Map (Tumkur)</span>
+                            <button class="btn btn-secondary btn-sm" onclick="switchView('mapview')"><i class="fa-solid fa-expand"></i> Full Screen</button>
+                        </div>
+                        <div id="mini-map" style="flex:1; border-radius: 8px; background: #e5e7eb;"></div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Priority Pickups</span>
+                        </div>
+                        <div id="dashboard-tasks">
+                            <!-- Populated by JS -->
+                        </div>
+                        <button class="btn btn-primary btn-block" style="margin-top: 16px;" onclick="switchView('assignments')">View All Tasks</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: ASSIGNMENTS -->
+            <div id="assignments" class="view-section">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Current Pickups</span>
+                        <div style="display:flex; gap:8px;">
+                            <button class="btn btn-secondary btn-sm" onclick="filterTasks('all')">All</button>
+                            <button class="btn btn-secondary btn-sm" onclick="filterTasks('pending')">Pending</button>
+                        </div>
+                    </div>
+                    <div id="task-list">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: NAVIGATION (MAP) -->
+            <div id="mapview" class="view-section" style="height: calc(100vh - 120px);">
+                <div class="card" style="height: 100%; padding: 0; display: flex; flex-direction: column; overflow: hidden; border: none; position: relative;">
+                    
+                    <!-- GPS HUD Overlay (Visible only when routing) -->
+                    <div id="gps-hud" class="nav-overlay" style="display: none;">
+                        <div>
+                            <div class="nav-instruction">
+                                <i class="fa-solid fa-arrow-turn-up fa-xl" style="color: var(--dark);"></i>
+                                <span id="gps-text">Head North on BH Road</span>
+                            </div>
+                            <div class="nav-meta" id="gps-meta">2.4 km • 8 min</div>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn btn-secondary" onclick="openGoogleMaps()">
+                                <i class="fa-brands fa-google"></i> Open Maps
+                            </button>
+                            <button class="btn btn-danger" onclick="stopNavigation()">
+                                <i class="fa-solid fa-xmark"></i> End Trip
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Default Map Controls -->
+                    <div id="map-controls" style="padding: 16px; background: white; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <strong>Active Zone:</strong> <span style="color: var(--gray);">Tumkur City Center</span>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn btn-primary btn-sm" onclick="optimizeRoute()"><i class="fa-solid fa-wand-magic-sparkles"></i> Optimize</button>
+                        </div>
+                    </div>
+                    
+                    <div id="main-map" style="flex: 1;"></div>
+                </div>
+            </div>
+
+            <!-- VIEW: EARNINGS -->
+            <div id="earnings" class="view-section">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Weekly Breakdown</span>
+                    </div>
+                    <div style="display: flex; align-items: flex-end; justify-content: space-between; height: 150px; padding: 20px 0;">
+                        <!-- Simple CSS Bar Chart -->
+                        <div style="display:flex; flex-direction:column; align-items:center; gap:5px; width: 12%;">
+                            <div style="width: 100%; background: var(--primary-light); height: 60%; border-radius: 4px; position: relative;">
+                                <div style="position:absolute; bottom:0; width:100%; height: 40%; background: var(--primary); border-radius: 4px;"></div>
+                            </div>
+                            <span style="font-size: 12px;">Mon</span>
+                        </div>
+                        <div style="display:flex; flex-direction:column; align-items:center; gap:5px; width: 12%;">
+                            <div style="width: 100%; background: var(--primary-light); height: 80%; border-radius: 4px; position: relative;">
+                                <div style="position:absolute; bottom:0; width:100%; height: 75%; background: var(--primary); border-radius: 4px;"></div>
+                            </div>
+                            <span style="font-size: 12px;">Tue</span>
+                        </div>
+                        <div style="display:flex; flex-direction:column; align-items:center; gap:5px; width: 12%;">
+                            <div style="width: 100%; background: var(--primary-light); height: 50%; border-radius: 4px; position: relative;">
+                                <div style="position:absolute; bottom:0; width:100%; height: 100%; background: var(--primary); border-radius: 4px;"></div>
+                            </div>
+                            <span style="font-size: 12px;">Wed</span>
+                        </div>
+                        <div style="display:flex; flex-direction:column; align-items:center; gap:5px; width: 12%;">
+                            <div style="width: 100%; background: var(--primary-light); height: 90%; border-radius: 4px; position: relative;">
+                                <div style="position:absolute; bottom:0; width:100%; height: 20%; background: var(--primary); border-radius: 4px;"></div>
+                            </div>
+                            <span style="font-size: 12px;">Thu</span>
+                        </div>
+                        <div style="display:flex; flex-direction:column; align-items:center; gap:5px; width: 12%;">
+                            <div style="width: 100%; background: var(--light-gray); height: 70%; border-radius: 4px;"></div>
+                            <span style="font-size: 12px;">Fri</span>
+                        </div>
+                        <div style="display:flex; flex-direction:column; align-items:center; gap:5px; width: 12%;">
+                            <div style="width: 100%; background: var(--light-gray); height: 40%; border-radius: 4px;"></div>
+                            <span style="font-size: 12px;">Sat</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Transaction History</span>
+                    </div>
+                    <div id="transaction-list">
+                        <!-- Populated JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: VEHICLE -->
+            <div id="vehicle" class="view-section">
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">Diagnostics</span></div>
+                        <div style="display: flex; flex-direction: column; gap: 16px;">
+                            <div>
+                                <div style="display:flex; justify-content:space-between; margin-bottom:4px; font-size:14px;">
+                                    <span>Engine Health</span> <span style="color: var(--primary);">Good</span>
+                                </div>
+                                <div class="progress-bg"><div class="progress-fill" style="width: 95%; background: var(--primary);"></div></div>
+                            </div>
+                            <div>
+                                <div style="display:flex; justify-content:space-between; margin-bottom:4px; font-size:14px;">
+                                    <span>Oil Level</span> <span style="color: var(--accent);">Check Soon</span>
+                                </div>
+                                <div class="progress-bg"><div class="progress-fill" style="width: 35%; background: var(--accent);"></div></div>
+                            </div>
+                            <div>
+                                <div style="display:flex; justify-content:space-between; margin-bottom:4px; font-size:14px;">
+                                    <span>Tire Pressure</span> <span style="color: var(--primary);">Normal</span>
+                                </div>
+                                <div class="progress-bg"><div class="progress-fill" style="width: 88%; background: var(--primary);"></div></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">Quick Actions</span></div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                            <button class="btn btn-secondary" onclick="toast('Maintenance log updated')"><i class="fa-solid fa-wrench"></i> Log Repair</button>
+                            <button class="btn btn-secondary" onclick="toast('Gas station search started')"><i class="fa-solid fa-gas-pump"></i> Find Fuel</button>
+                            <button class="btn btn-danger" onclick="toast('Roadside assistance alerted')"><i class="fa-solid fa-triangle-exclamation"></i> Breakdown</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: PROFILE -->
+            <div id="profile" class="view-section">
+                <div class="card">
+                    <div class="card-header"><span class="card-title">Edit Profile</span></div>
+                    <div style="display: grid; gap: 16px;">
+                        <div>
+                            <label style="display:block; margin-bottom: 6px; font-size: 14px; color: var(--gray);">Full Name</label>
+                            <input type="text" value="David Jones" style="width: 100%; padding: 10px; border: 1px solid #e5e7eb; border-radius: 8px;">
+                        </div>
+                        <div>
+                            <label style="display:block; margin-bottom: 6px; font-size: 14px; color: var(--gray);">Phone Number</label>
+                            <input type="text" value="+91 98450 12345" style="width: 100%; padding: 10px; border: 1px solid #e5e7eb; border-radius: 8px;">
+                        </div>
+                        <div>
+                            <label style="display:block; margin-bottom: 6px; font-size: 14px; color: var(--gray);">Vehicle ID</label>
+                            <input type="text" value="KA-06-Z-1234" disabled style="width: 100%; padding: 10px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f3f4f6;">
+                        </div>
+                        <button class="btn btn-primary" onclick="toast('Profile updated successfully')">Save Changes</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: SUPPORT -->
+            <div id="support" class="view-section">
+                 <div class="card">
+                    <div class="card-header"><span class="card-title">Emergency & Support</span></div>
+                    <p style="margin-bottom: 16px; color: var(--gray);">Use the emergency button only for accidents or immediate danger.</p>
+                    <button class="btn btn-danger btn-block" style="padding: 20px; font-size: 18px;" onclick="triggerEmergency()">
+                        <i class="fa-solid fa-bell"></i> TRIGGER EMERGENCY SOS
+                    </button>
+                    <div style="margin-top: 24px; border-top: 1px solid #e5e7eb; padding-top: 16px;">
+                        <h4 style="margin-bottom: 8px;">Contact Dispatch</h4>
+                        <div style="display: flex; gap: 10px;">
+                            <button class="btn btn-secondary" onclick="toast('Calling Dispatch...')"><i class="fa-solid fa-phone"></i> Call</button>
+                            <button class="btn btn-secondary" onclick="toast('Chat window opening...')"><i class="fa-solid fa-comment"></i> Chat</button>
+                        </div>
+                    </div>
+                 </div>
+            </div>
+
+            <!-- Other views (History, Schedule, Notifications) placeholders -->
+            <div id="schedule" class="view-section">
+                <div class="card">
+                    <div class="card-header"><span class="card-title">Weekly Schedule</span></div>
+                    <div style="padding: 20px; text-align: center; color: var(--gray);">
+                        <i class="fa-regular fa-calendar-days" style="font-size: 48px; margin-bottom: 10px;"></i>
+                        <p>You have 5 shifts scheduled this week.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="completed" class="view-section">
+                <div class="card">
+                    <div class="card-header"><span class="card-title">Job History</span></div>
+                    <div id="history-list"></div>
+                </div>
+            </div>
+
+            <div id="notifications" class="view-section">
+                <div class="card">
+                    <div class="card-header"><span class="card-title">Notifications</span></div>
+                    <div class="list-item">
+                        <div>
+                            <div style="font-weight: 600;">System Update</div>
+                            <div style="font-size: 13px; color: var(--gray);">App version 2.1 installed successfully.</div>
+                        </div>
+                        <div style="font-size: 12px; color: var(--gray);">2h ago</div>
+                    </div>
+                    <div class="list-item">
+                        <div>
+                            <div style="font-weight: 600;">New Assignment</div>
+                            <div style="font-size: 13px; color: var(--gray);">Route optimized for Siddaganga layout.</div>
+                        </div>
+                        <div style="font-size: 12px; color: var(--gray);">5h ago</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
+<!-- Confirm Modal -->
+<div id="confirmModal" class="modal-overlay">
+    <div class="modal-box">
+        <h3 id="confirmTitle" style="margin-bottom:8px; font-weight:700; font-size:18px;">Confirm</h3>
+        <p id="confirmMessage" style="color:var(--gray); font-size:14px; line-height:1.5;"></p>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeConfirm()">Cancel</button>
+            <button class="btn btn-danger" id="confirmYesBtn">Yes, Proceed</button>
+        </div>
+    </div>
+</div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+<script>
+    // --- State Management (Tumkur Coordinates) ---
+    // Tumkur Center approx: 13.3392, 77.1018
+    const TUMKUR_CENTER = [13.3392, 77.1018];
+    
+    const state = {
+        status: 'online',
+        fuel: 72,
+        currentNavTask: null, // Track active navigation
+        tasks: [
+            { id: 101, address: "Siddaganga Extension, Tumkur", type: "Residential", priority: "Normal", status: "pending", lat: 13.3300, lng: 77.1100 },
+            { id: 102, address: "MG Road, Tumkur Market", type: "Commercial", priority: "High", status: "pending", lat: 13.3420, lng: 77.1005 },
+            { id: 103, address: "Kyatsandra Main Rd", type: "Residential", priority: "Normal", status: "completed", lat: 13.3100, lng: 77.1300 },
+            { id: 104, address: "Tumkur University Campus", type: "Commercial", priority: "High", status: "pending", lat: 13.3450, lng: 77.1050 }
+        ],
+        earnings: [
+            { id: 1, desc: "Route completion bonus", amount: 25.00, date: "Today, 10:00 AM" },
+            { id: 2, desc: "Standard Pickup #103", amount: 15.50, date: "Today, 09:15 AM" }
+        ]
+    };
+
+    let map = null;
+    let miniMap = null;
+    let routeLine = null;
+    let markers = [];
+    let driverMarker = null;
+
+    // --- Init ---
+    document.addEventListener('DOMContentLoaded', () => {
+        renderDashboardTasks();
+        renderTaskList();
+        renderHistory();
+        renderEarningsList();
+        
+        // Initialize Mini Map on Dashboard
+        initMiniMap();
+    });
+
+    // --- Navigation & UI Logic ---
+    function toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('overlay');
+        sidebar.classList.toggle('open');
+        overlay.classList.toggle('active');
+    }
+
+    function switchView(viewId) {
+        // Hide all views
+        document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+        
+        // Show selected
+        document.getElementById(viewId).classList.add('active');
+        
+        // Update Title
+        const titles = {
+            'dashboard': 'Tumkur Dashboard',
+            'assignments': 'Assignments',
+            'mapview': 'Navigation',
+            'schedule': 'Weekly Schedule',
+            'earnings': 'Earnings',
+            'vehicle': 'Vehicle Diagnostics',
+            'completed': 'Job History',
+            'profile': 'Profile Settings',
+            'support': 'Support',
+            'notifications': 'Notifications'
+        };
+        document.getElementById('pageTitle').textContent = titles[viewId];
+
+        // Highlight Nav
+        const btn = document.querySelector(`button[onclick="switchView('${viewId}')"]`);
+        if(btn) btn.classList.add('active');
+
+        // Mobile: close sidebar on selection
+        if(window.innerWidth <= 768) toggleSidebar();
+
+        // Specific View Logic
+        if(viewId === 'mapview') {
+            setTimeout(initMainMap, 300); // Wait for transition
+        }
+    }
+
+    function toggleStatus() {
+        const badge = document.getElementById('statusBadge');
+        const text = document.getElementById('statusText');
+        
+        if (state.status === 'online') {
+            state.status = 'offline';
+            badge.classList.remove('online');
+            badge.classList.add('offline');
+            text.textContent = 'Offline';
+            toast("You are now Offline");
+        } else {
+            state.status = 'online';
+            badge.classList.remove('offline');
+            badge.classList.add('online');
+            text.textContent = 'Online';
+            toast("You are now Online");
+        }
+    }
+
+    function toast(message) {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.innerHTML = `<i class="fa-solid fa-circle-info"></i> <span>${message}</span>`;
+        container.appendChild(el);
+        setTimeout(() => {
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(20px)';
+            setTimeout(() => el.remove(), 300);
+        }, 3000);
+    }
+
+    // --- Modal Logic to Replace Confirm() ---
+    let currentConfirmCallback = null;
+    
+    function showConfirm(message, callback) {
+        document.getElementById('confirmMessage').textContent = message;
+        document.getElementById('confirmModal').style.display = 'flex';
+        currentConfirmCallback = callback;
+    }
+
+    function closeConfirm() {
+        document.getElementById('confirmModal').style.display = 'none';
+        currentConfirmCallback = null;
+    }
+
+    document.getElementById('confirmYesBtn').onclick = function() {
+        if(currentConfirmCallback) currentConfirmCallback();
+        closeConfirm();
+    };
+
+    function logout() {
+        showConfirm("Are you sure you want to log out?", () => {
+             document.body.innerHTML = `<div style="display:flex; height:100vh; align-items:center; justify-content:center; background:#1f2937; color:white;"><h1>Logged Out</h1></div>`;
+        });
+    }
+
+    function triggerEmergency() {
+        showConfirm("Confirm EMERGENCY SOS? This will alert Tumkur Police & Dispatch.", () => {
+             toast("SOS SIGNAL SENT! Help is on the way.");
+        });
+    }
+
+    // --- Render Functions ---
+    function renderDashboardTasks() {
+        const container = document.getElementById('dashboard-tasks');
+        const pending = state.tasks.filter(t => t.status === 'pending').slice(0, 2);
+        
+        if(pending.length === 0) {
+            container.innerHTML = `<div style="color:var(--gray); padding:10px;">No pending tasks.</div>`;
+            return;
+        }
+
+        container.innerHTML = pending.map(t => `
+            <div class="list-item">
+                <div>
+                    <div style="font-weight: 600;">${t.address}</div>
+                    <div style="font-size: 12px; color: var(--gray);">${t.type} • ${t.priority}</div>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="startNavigationTo(${t.id})">Go</button>
+            </div>
+        `).join('');
+    }
+
+    function renderTaskList() {
+        const container = document.getElementById('task-list');
+        const pending = state.tasks.filter(t => t.status === 'pending');
+        
+        container.innerHTML = pending.map(t => `
+            <div class="card" style="margin-bottom: 12px; padding: 16px; box-shadow: none; border: 1px solid #e5e7eb;">
+                <div style="display:flex; justify-content:space-between; margin-bottom: 8px;">
+                    <span style="font-weight: 600;">#${t.id} - ${t.type}</span>
+                    <span style="font-size: 12px; background: ${t.priority === 'High' ? '#fee2e2' : '#f3f4f6'}; color: ${t.priority === 'High' ? 'red' : 'inherit'}; padding: 2px 8px; border-radius: 4px;">${t.priority}</span>
+                </div>
+                <div style="color: var(--gray); font-size: 14px; margin-bottom: 12px;"><i class="fa-solid fa-location-dot"></i> ${t.address}</div>
+                <div style="display:flex; gap: 8px;">
+                    <button class="btn btn-primary" style="flex:1" onclick="startNavigationTo(${t.id})">Start Route</button>
+                    <button class="btn btn-secondary" onclick="completeTask(${t.id})"><i class="fa-solid fa-check"></i></button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function renderHistory() {
+        const container = document.getElementById('history-list');
+        const completed = state.tasks.filter(t => t.status === 'completed');
+        
+        container.innerHTML = completed.map(t => `
+            <div class="list-item">
+                <div>
+                    <div style="font-weight: 600;">Pickup #${t.id}</div>
+                    <div style="font-size: 13px; color: var(--gray);">${t.address}</div>
+                </div>
+                <div style="color: var(--primary); font-weight: 600; font-size: 13px;">Completed</div>
+            </div>
+        `).join('');
+    }
+    
+    function renderEarningsList() {
+        const container = document.getElementById('transaction-list');
+        container.innerHTML = state.earnings.map(e => `
+            <div class="list-item">
+                <div>
+                    <div style="font-weight: 600;">${e.desc}</div>
+                    <div style="font-size: 12px; color: var(--gray);">${e.date}</div>
+                </div>
+                <div style="color: var(--primary); font-weight: 600;">+₹${e.amount.toFixed(2)}</div>
+            </div>
+        `).join('');
+    }
+
+    // --- Action Logic ---
+    function completeTask(id) {
+        const idx = state.tasks.findIndex(t => t.id === id);
+        if(idx > -1) {
+            state.tasks[idx].status = 'completed';
+            
+            // Add earnings
+            state.earnings.unshift({
+                id: Date.now(),
+                desc: `Completed Task #${id}`,
+                amount: 18.00,
+                date: "Just now"
+            });
+
+            // Update UI
+            toast("Task Completed! +₹18.00");
+            renderDashboardTasks();
+            renderTaskList();
+            renderHistory();
+            renderEarningsList();
+        }
+    }
+
+    function startNavigationTo(id) {
+        const task = state.tasks.find(t => t.id === id);
+        state.currentNavTask = task;
+        
+        switchView('mapview');
+        
+        // Show GPS HUD
+        document.getElementById('gps-hud').style.display = 'flex';
+        document.getElementById('map-controls').style.display = 'none';
+        document.getElementById('gps-text').textContent = `Maps to ${task.address.split(',')[0]}`;
+        
+        // Simulate Route on Main Map
+        if(map) {
+            const dest = [task.lat, task.lng];
+            const start = TUMKUR_CENTER; // Center
+            
+            if(routeLine) map.removeLayer(routeLine);
+            
+            // Create a styled route line
+            routeLine = L.polyline([start, dest], {
+                color: '#3b82f6', 
+                weight: 6, 
+                opacity: 0.8
+            }).addTo(map);
+            
+            // Add endpoint marker if not exists
+            L.circleMarker(dest, {radius: 8, color: '#ef4444', fillOpacity: 1}).addTo(map);
+
+            map.fitBounds(routeLine.getBounds(), {padding: [100, 100]});
+        }
+        
+        toast("GPS Navigation Started");
+    }
+
+    function openGoogleMaps() {
+        if (state.currentNavTask) {
+            const { lat, lng } = state.currentNavTask;
+            const url = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+            window.open(url, '_blank');
+        } else {
+            toast("No active route to open.");
+        }
+    }
+
+    function stopNavigation() {
+        state.currentNavTask = null;
+        if(routeLine && map) {
+            map.removeLayer(routeLine);
+            routeLine = null;
+        }
+        document.getElementById('gps-hud').style.display = 'none';
+        document.getElementById('map-controls').style.display = 'flex';
+        
+        // Reset map view
+        map.setView(TUMKUR_CENTER, 13);
+        
+        toast("Trip Ended");
+    }
+    
+    function optimizeRoute() {
+        toast("Calculating optimal path in Tumkur...");
+        setTimeout(() => toast("Route optimized! Saved 0.8km"), 1500);
+    }
+    
+    // --- Map Logic (Leaflet) ---
+    function initMiniMap() {
+        if(miniMap) return;
+        
+        miniMap = L.map('mini-map', {
+            zoomControl: false,
+            dragging: false,
+            scrollWheelZoom: false,
+            attributionControl: false
+        }).setView(TUMKUR_CENTER, 13);
+        
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            maxZoom: 19
+        }).addTo(miniMap);
+        
+        // Add Driver Marker
+        L.circleMarker(TUMKUR_CENTER, {radius: 6, color: '#0f766e', fillOpacity: 1}).addTo(miniMap);
+    }
+
+    function initMainMap() {
+        if(map) {
+            map.invalidateSize();
+            return;
+        }
+        
+        map = L.map('main-map', {
+            zoomControl: false // Custom controls look better
+        }).setView(TUMKUR_CENTER, 14);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        // Add task markers
+        state.tasks.forEach(t => {
+            if(t.status === 'pending') {
+                const markerIcon = L.divIcon({
+                    html: `<i class="fa-solid fa-location-dot" style="color:${t.priority === 'High' ? '#ef4444' : '#0f766e'}; font-size: 24px;"></i>`,
+                    className: 'custom-marker',
+                    iconSize: [24, 24],
+                    iconAnchor: [12, 24]
+                });
+                
+                const marker = L.marker([t.lat, t.lng], {icon: markerIcon})
+                    .addTo(map)
+                    .bindPopup(`<b>${t.type}</b><br>${t.address}<br><button class='btn btn-primary btn-sm' style='margin-top:5px' onclick='startNavigationTo(${t.id})'>Drive Here</button>`);
+                markers.push(marker);
+            }
+        });
+        
+        // Driver position
+        const driverIcon = L.divIcon({
+            html: '<div style="background:white; border-radius:50%; padding:5px; box-shadow:0 2px 5px rgba(0,0,0,0.2);"><i class="fa-solid fa-truck" style="color:#3b82f6; font-size:16px;"></i></div>',
+            className: 'driver-icon',
+            iconSize: [30, 30],
+            iconAnchor: [15, 15]
+        });
+        driverMarker = L.marker(TUMKUR_CENTER, {icon: driverIcon}).addTo(map).bindPopup("Your Location");
+    }
+
+    // Simulate Fuel Drop occasionally
+    setInterval(() => {
+        if(state.fuel > 10) {
+            state.fuel -= 1;
+            document.getElementById('dashFuel').textContent = state.fuel + '%';
+            document.getElementById('dashFuelBar').style.width = state.fuel + '%';
+            
+            if(state.fuel < 20) {
+                document.getElementById('dashFuelBar').style.background = 'var(--danger)';
+            }
+        }
+    }, 30000); // Every 30 seconds
+
+</script>
+</body>
+</html>
